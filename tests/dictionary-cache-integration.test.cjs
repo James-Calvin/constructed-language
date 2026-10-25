@@ -18,7 +18,7 @@ async function run(){
   };context.window=context;vm.createContext(context);vm.runInContext(functionSource('loadDictionary'),context);
   await context.loadDictionary();assert.equal(scans,1);assert.equal(rendered,1);assert.equal(refreshed,0);assert.equal(identities,0);assert.equal(context.dictionaryLoaded,true);
   now+=30000;await context.loadDictionary();assert.equal(rendered,2,'Stale cache is painted immediately');assert.equal(refreshed,1);assert.match(status.textContent,/refreshing/);
-  const view={...context,wordRelationships:null,dictionarySnapshot:[],dictionaryViewSignature:undefined,renderedGroupCount:0,recordsById:new Map(),selectedWord:'',scrollX:0,scrollY:0,
+  const view={...context,dictionaryDownloads:null,wordRelationships:null,dictionarySnapshot:[],dictionaryViewSignature:undefined,renderedGroupCount:0,recordsById:new Map(),selectedWord:'',scrollX:0,scrollY:0,
     getWordNotes:()=>({load(){}}),getDefinitionPicker:()=>({load(){}}),normalizeDictionaryEntry:row=>row.word?{...row,id:row.rowId}:null,
     rebuildGroupsFromEntries(){},getFilteredGroups:()=>[],refreshDictionaryView:()=>rendered++,scrollTo(){},
     SECRET_COOPERATIVE_REFRESH:require('../cooperative-refresh.js')};view.window=view;vm.createContext(view);vm.runInContext(functionSource('applyDictionarySnapshot'),view);

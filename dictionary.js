@@ -40,7 +40,8 @@ const sharedAudio = new Audio();
 
 let groups = [];
 let visibleGroups = [];
-let activeFilter = FILTERS.DEFINED;
+let activeFilters = new Set([FILTERS.DEFINED]);
+let dictionaryDownloads = null;
 let currentUserId = "";
 let wordNotes;
 let dictionaryRevision = 0;
@@ -64,12 +65,13 @@ function getDefinitionPicker() {
       return scanDictionaryEntries({force:true});
     },
     onMutation: () => { dictionaryRevision++; },
+    onBusyChange: () => dictionaryDownloads?.update(),
     onChange: () => refreshDictionaryView({ preserveCount: renderedGroupCount, preferredWord: selectedWord }),
     onAssigned: item => {
       const record = normalizeDictionaryEntry(item);
       recordsById.set(record.id, record);
       if(wordRelationships)wordRelationships.remember(item);
-      activeFilter = FILTERS.CANDIDATE;
+      activeFilters.add(FILTERS.CANDIDATE);
       selectedWord = item.word;
       rebuildGroupsFromEntries();
       refreshDictionaryView({ preserveCount: renderedGroupCount, preferredWord: item.word });
@@ -80,7 +82,8 @@ function getDefinitionPicker() {
 
 function getWordNotes() {
   if (!wordNotes) wordNotes = SECRET_WORD_NOTES.create({
-    client: getHeartsTableClient, table: awsConfig.heartsTableName, user: () => currentUserId
+    client: getHeartsTableClient, table: awsConfig.heartsTableName, user: () => currentUserId,
+    onBusyChange: () => dictionaryDownloads?.update()
   });
   return wordNotes;
 }
@@ -89,7 +92,7 @@ let selectedWord = "";
 const linkedWord = new URLSearchParams(window.location.search).get("word");
 if (linkedWord && dictionarySearch) {
   dictionarySearch.value = linkedWord;
-  activeFilter = FILTERS.ALL;
+  activeFilters = new Set([FILTERS.DEFINED, FILTERS.CANDIDATE, FILTERS.UNDEFINED]);
   selectedWord = linkedWord;
 }
 let playingRecordId = "";
@@ -273,8 +276,9 @@ function isValidFilter(filter) {
   return Object.values(FILTERS).includes(filter);
 }
 
-function getEmptyStatusMessage(filter = activeFilter) {
-  return EMPTY_STATUS_BY_FILTER[filter] || EMPTY_STATUS_BY_FILTER[FILTERS.DEFINED];
+function getEmptyStatusMessage() {
+  if (!activeFilters.size) return "Enable at least one category to show words.";
+  return activeFilters.size === 1 ? EMPTY_STATUS_BY_FILTER[[...activeFilters][0]] : "No saved words match these filters.";
 }
 
 function getGroupStatusLabel(classification) {
@@ -623,15 +627,7 @@ function isGroupVisible(group) {
 
   if (!matchesDictionarySearch(group)) return false;
 
-  if (activeFilter === FILTERS.UNDEFINED) {
-    return group.classification === GROUP_CLASSIFICATIONS.UNDEFINED;
-  }
-
-  if (activeFilter === FILTERS.ALL) {
-    return true;
-  }
-
-  return group.classification === activeFilter;
+  return activeFilters.has(group.classification);
 }
 
 function rebuildGroupsFromEntries() {
@@ -715,7 +711,7 @@ function rebuildGroupsFromEntries() {
 
 function getFilteredGroups() {
   const filtered = groups.filter(group => isGroupVisible(group));
-  if (activeFilter === FILTERS.CANDIDATE) {
+  if (activeFilters.size === 1 && activeFilters.has(FILTERS.CANDIDATE)) {
     filtered.sort((left, right) => SECRET_DEFINITIONS.compareCandidates(left, right, currentUserId));
   }
   return filtered;
@@ -759,7 +755,7 @@ function updateFilterControls() {
 
   for (const button of filterButtons) {
     const filter = button.dataset.filter;
-    const isActive = filter === activeFilter;
+    const isActive = filter === FILTERS.ALL ? activeFilters.size === 3 : activeFilters.has(filter);
     button.classList.toggle("is-active", isActive);
     button.setAttribute("aria-pressed", isActive ? "true" : "false");
 
@@ -773,6 +769,7 @@ function updateFilterControls() {
     myHeartsToggle.classList.toggle("is-active", showOnlyMyHearts);
     myHeartsToggle.setAttribute("aria-pressed", showOnlyMyHearts ? "true" : "false");
   }
+  dictionaryDownloads?.update();
 }
 
 function updateSentinelVisibility() {
@@ -888,6 +885,7 @@ function renderManualComposer() {
 }
 
 function syncManualComposerUiState() {
+  dictionaryDownloads?.update();
   if (!manualComposerState.isOpen || !dictionaryComposer) {
     return;
   }
@@ -1610,7 +1608,7 @@ function refreshDictionaryView(options = {}) {
       observer = null;
     }
     updateSentinelVisibility();
-    setStatus(dictionarySearch && dictionarySearch.value.trim()
+    setStatus(!activeFilters.size ? getEmptyStatusMessage() : dictionarySearch && dictionarySearch.value.trim()
       ? "No matching words in the current filters. Try All or clear your search."
       : getEmptyStatusMessage());
     syncVisibleState();
@@ -1887,7 +1885,7 @@ async function handleApproveDefinition(word) {
     }
     await client.put(params).promise();
     record.definitionReview = definitionReview;
-    activeFilter = FILTERS.DEFINED;
+    activeFilters.add(FILTERS.DEFINED);
     rebuildGroupsFromEntries();
   } catch (error) {
     console.error("Could not save definition review.", error);
@@ -2064,6 +2062,7 @@ async function handleUndefineWord(word) {
     group.isEditing = false;
     group.saveStatus = "idle";
     rebuildGroupsFromEntries();
+    activeFilters.add(FILTERS.UNDEFINED);
     refreshDictionaryView({ preserveCount: renderedGroupCount, preferredWord: word });
   } catch (error) {
     for (const snapshot of snapshots) {
@@ -2281,7 +2280,7 @@ async function handleSaveMeaning(word) {
     rebuildGroupsFromEntries();
     const nextGroup = getGroupByWord(word);
     if (nextGroup) {
-      activeFilter = nextGroup.classification;
+      activeFilters.add(nextGroup.classification);
       nextGroup.draftMeaning = trimmedMeaning;
       nextGroup.hasDraftCache = true;
       nextGroup.isEditing = false;
@@ -2339,7 +2338,7 @@ async function handleSaveManualWord() {
   }
 
   const previousCount = renderedGroupCount;
-  const previousFilter = activeFilter;
+  const previousFilters = new Set(activeFilters);
   manualComposerState.saveStatus = "saving";
   syncManualComposerValidation();
   syncManualComposerUiState();
@@ -2380,8 +2379,7 @@ async function handleSaveManualWord() {
     rebuildGroupsFromEntries();
     const nextGroup = getGroupByWord(word);
     if (nextGroup && !isGroupVisible(nextGroup)) {
-      activeFilter =
-        nextGroup.classification;
+      activeFilters.add(nextGroup.classification);
     }
 
     selectedWord = word;
@@ -2406,7 +2404,7 @@ async function handleSaveManualWord() {
       }
     }
 
-    activeFilter = previousFilter;
+    activeFilters = previousFilters;
     manualComposerState.saveStatus = "idle";
     syncManualComposerValidation();
     syncManualComposerUiState();
@@ -2730,11 +2728,13 @@ function handleFilterClick(event) {
   }
 
   const nextFilter = trimOrEmpty(button.dataset.filter);
-  if (!isValidFilter(nextFilter) || nextFilter === activeFilter) {
+  if (!isValidFilter(nextFilter)) {
     return;
   }
 
-  activeFilter = nextFilter;
+  if (nextFilter === FILTERS.ALL) activeFilters = new Set([FILTERS.DEFINED, FILTERS.CANDIDATE, FILTERS.UNDEFINED]);
+  else if (activeFilters.has(nextFilter)) activeFilters.delete(nextFilter);
+  else activeFilters.add(nextFilter);
   refreshDictionaryView({ preserveCount: renderedGroupCount, preferredWord: selectedWord });
 }
 
@@ -2766,6 +2766,7 @@ function dictionaryRefreshBusy() {
 function applyDictionarySnapshot(rawItems, background = true) {
   const started=window.performance?.now?.()??Date.now();
   dictionarySnapshot=rawItems;
+  dictionaryDownloads?.update();
   if(wordRelationships)wordRelationships.load(rawItems);
   const signature=SECRET_COOPERATIVE_REFRESH.fingerprint(rawItems.filter(row=>row.word||row.noteData||row.conceptData));
   if(background&&signature===dictionaryViewSignature)return;
@@ -2904,6 +2905,7 @@ document.addEventListener("click", (event) => {
 
   if (
     event.target.closest("#dictionaryComposer") ||
+    event.target.closest("#dictionaryDownload") ||
     event.target.closest(".dictionary-search") ||
     event.target.closest("#dictionaryAddWordBtn") ||
     event.target.closest(".dictionary-card") ||
@@ -2973,10 +2975,11 @@ const dictionarySync = SECRET_COOPERATIVE_REFRESH.start({
     return scanDictionaryEntries();
   },
   apply: applyDictionarySnapshot,
-  onSuccess: () => { document.getElementById("dictionarySyncStatus").textContent = ""; },
+  onSuccess: () => { document.getElementById("dictionarySyncStatus").textContent = ""; dictionaryDownloads?.update(); },
   onError: error => {
     console.warn("Dictionary refresh failed; retaining the current dictionary and edits.", error);
     document.getElementById("dictionarySyncStatus").textContent = "Could not refresh shared words. Your current view is kept; automatic refresh will retry.";
+    dictionaryDownloads?.update();
   }
 });
 window.addEventListener("beforeunload", () => dictionarySync.stop());
@@ -2984,4 +2987,21 @@ document.getElementById("dictionaryRetry")?.addEventListener("click",()=>{
   if(dictionaryRefreshBusy())return;
   getDictionarySnapshotStore()?.invalidate();void dictionarySync.request();
 });
-void loadDictionary();
+dictionaryDownloads = SECRET_DICTIONARY_DOWNLOADS.create({
+  getState: () => {
+    const store = getDictionarySnapshotStore();
+    return { groups, filteredGroups: getFilteredGroups(), snapshot: store?.peek() || dictionarySnapshot,
+      loaded: dictionaryLoaded && dictionaryViewSignature !== undefined,
+      busy: manualComposerState.saveStatus === "saving" || wordEditorState.saveStatus !== "idle" ||
+        groups.some(group => group.saveStatus !== "idle") || Boolean(definitionPicker?.isBusy()) ||
+        Boolean(wordNotes?.isBusy()) || Boolean(wordRelationships?.isBusy()),
+      verifiedAt: store?.lastVerifiedAt() || 0, stale: !store?.fresh() };
+  },
+  relationships: snapshot => {
+    const service = SECRET_RELATIONSHIPS.create({ client: () => { throw new Error("Exports must not access AWS."); },
+      table: awsConfig.heartsTableName, user: () => currentUserId });
+    service.load(snapshot);
+    return SECRET_DICTIONARY_EXPORT.relationshipIndex(service);
+  }
+});
+void loadDictionary().finally(() => dictionaryDownloads.update());

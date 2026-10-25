@@ -68,6 +68,34 @@
           </button>
         </div>
       </div>
+      <details id="dictionaryDownload" class="dictionary-download">
+        <summary>Download dictionary</summary>
+        <div class="dictionary-download-controls">
+          <label for="dictionaryDownloadFormat">Format
+            <select id="dictionaryDownloadFormat">
+              <option value="markdown">Markdown (.md)</option>
+              <option value="csv">CSV (.csv)</option>
+            </select>
+          </label>
+          <label id="dictionaryDownloadScopeLabel" for="dictionaryDownloadScope">Contents
+            <select id="dictionaryDownloadScope">
+              <option value="defined">Full Defined dictionary</option>
+              <option value="filtered">Current filtered list</option>
+            </select>
+          </label>
+        </div>
+        <div id="dictionaryDownloadMarkdownOptions" class="dictionary-download-controls">
+          <label><input id="dictionaryDownloadNotes" type="checkbox"> Include notes</label>
+          <label><input id="dictionaryDownloadDates" type="checkbox"> Include definition dates</label>
+        </div>
+        <p id="dictionaryDownloadDescription"></p>
+        <p id="dictionaryDownloadFreshness" class="dictionary-download-meta"></p>
+        <div class="dictionary-download-controls">
+          <span id="dictionaryDownloadCount" role="status">0 entries</span>
+          <button id="dictionaryDownloadBtn" class="dictionary-toggle-btn" type="button" disabled>Download</button>
+        </div>
+        <p id="dictionaryDownloadError" class="dictionary-download-error" role="status"></p>
+      </details>
       <section id="dictionaryComposer" class="dictionary-composer is-hidden" aria-label="Add a manual dictionary word"></section>
       <p id="dictionaryStatus" class="dictionary-status" role="status">Loading dictionary...</p>
       <p id="dictionarySyncStatus" class="dictionary-status" role="status"></p>
@@ -88,6 +116,8 @@
   <script type="application/x-protected-script" data-protected-src="meaning-requests.js"></script>
   <script type="application/x-protected-script" data-protected-src="definition-picker.js"></script>
   <script type="application/x-protected-script" data-protected-src="word-relationships.js"></script>
+  <script type="application/x-protected-script" data-protected-src="dictionary-export.js"></script>
+  <script type="application/x-protected-script" data-protected-src="dictionary-downloads.js"></script>
   <script type="application/x-protected-script" data-protected-src="dictionary.js"></script>
 </body>
 </html>

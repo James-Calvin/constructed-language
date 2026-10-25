@@ -2,6 +2,31 @@
   box-sizing: border-box;
 }
 
+.dictionary-download {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  background: rgba(7, 11, 16, 0.38);
+  border-radius: 14px;
+}
+.dictionary-download summary { cursor: pointer; padding: 0.25rem 0; }
+.dictionary-download-controls { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: 0.75rem 0; }
+.dictionary-download select {
+  display: block;
+  max-width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.6rem;
+  color: var(--text-main);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+.dictionary-download :is(input, select, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.dictionary-download [hidden] { display: none !important; }
+.dictionary-download-meta { color: var(--text-muted); font-size: 0.85rem; }
+.dictionary-download-error { color: #ff9ca5; }
+.dictionary-download button:disabled { opacity: 0.5; cursor: not-allowed; }
+
 .flashcard-filters,
 .flashcard-actions,
 .flashcard-sync {

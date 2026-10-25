@@ -28,7 +28,7 @@ const context={console:{error(){}},structuredClone,Date,Map,Set,Number,
   ensureCurrentUserIdentity:async()=>{},ensureAwsCredentials:async()=>true,
   scanDictionaryEntries:async()=>[structuredClone(database)],
   SECRET_DEFINITIONS:require('../definition-workflow.js'),recordsById:new Map(),
-  GROUP_CLASSIFICATIONS:{UNDEFINED:'undefined'},activeFilter:'defined',dictionaryList:{children:[card]},
+  GROUP_CLASSIFICATIONS:{UNDEFINED:'undefined'},FILTERS:{UNDEFINED:'undefined'},activeFilters:new Set(['defined']),dictionaryList:{children:[card]},
   trimOrEmpty:value=>typeof value==='string'?value.trim():'',hasMeaningText:value=>Boolean(String(value||'').trim()),
   getGroupByWord:()=>group,getDefinitionPicker:()=>({close:()=>true}),setStatus(){},
   createActionButton:(className,text,label,action)=>{const node=new Element('button');node.className=className;node.textContent=text;node.dataset.action=action;return node;},
@@ -69,6 +69,7 @@ async function run(){
   assert.equal(group.classification,'defined');
   context.openMeaningEditor('etos');group.draftMeaning='fire';await context.handleSaveMeaning('etos');
   assert.equal(group.classification,'candidate');
+  assert.ok(context.activeFilters.has('defined')); assert.ok(context.activeFilters.has('candidate'));
   assert.equal(context.SECRET_DEFINITIONS.canApprove(record,'alice'),false);
   context.openMeaningEditor('etos','append');group.draftMeaning='flame';
   database.meaning='changed elsewhere';database.meaningUpdatedTimestamp++;
@@ -82,6 +83,7 @@ async function run(){
   context.openMeaningEditor('etos','unlink');await context.handleSaveMeaning('etos');
   assert.equal(database.meaning,null);assert.equal(database.hearted,true);
   assert.equal(database.conceptData.text,'fire');assert.equal(group.classification,'undefined');
+  assert.ok(context.activeFilters.has('defined')); assert.ok(context.activeFilters.has('candidate')); assert.ok(context.activeFilters.has('undefined'));
   console.log('Dictionary definition editing UI tests passed.');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

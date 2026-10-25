@@ -8,7 +8,7 @@
   function unread(notes, receipts, user) {
     return notes.filter(n => n.author !== user && !receipts.some(r => r.reader === user && r.id === n.id));
   }
-  function create({ client, table, user }) {
+  function create({ client, table, user, onBusyChange = () => {} }) {
     let items = [];
     const states = new Map();
     const views = new Map();
@@ -28,11 +28,12 @@
     async function put(item) {
       revision++;
       pendingWrites++;
+      onBusyChange();
       try {
         await client().put({ TableName: table, Item: item }).promise();
         const index = items.findIndex(i => i.rowId === item.rowId && i.timestamp === item.timestamp);
         if (index < 0) items.push(item); else items[index] = item;
-      } finally { pendingWrites--; revision++; }
+      } finally { pendingWrites--; revision++; onBusyChange(); }
     }
     async function markRead(word) {
       const reader = user();

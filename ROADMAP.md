@@ -47,9 +47,11 @@ Compounds require at least two saved components. Position counts describe compou
 
 ## Dictionary downloads
 
-- [ ] Add a downloadable Markdown dictionary containing accepted Defined words in alphabetical order, with spelling, pronunciation, and definition, formatted like a readable dictionary.
-- [ ] Offer optional notes and definition dates in the readable dictionary download.
-- [ ] Add CSV export with richer structured data, including spelling, IPA, definition, category, definition author/date, hearts, notes, and root relationships where available.
+- [x] Add a downloadable Markdown dictionary containing accepted Defined words in alphabetical order, with spelling, pronunciation, and definition, formatted like a readable dictionary.
+- [x] Offer optional notes and definition dates in the readable dictionary download.
+- [x] Add CSV export with richer structured data, including spelling, IPA, definition, category, definition author/date, hearts, notes, and root relationships where available.
+
+Dictionary categories now toggle independently; All enables every category. Markdown offers the full Defined dictionary or the current filtered list; CSV uses the filtered list. Search and My Hearts apply to filtered exports, including every matching word beyond the rendered batch. Downloads use confirmed cached data without database reads/writes; relationship resolution runs only for CSV. Automated filtering, export safety/content, batching, metadata, and download-cleanup regressions pass. Live desktop/mobile browser download and accessibility checks remain manual verification tasks.
 
 ## Meanings that need words
 
