@@ -59,24 +59,34 @@
       };
     }).sort(compare);
   }
+  // Every exported line starts with fixed Markdown (`**`, `- `), so
+  // user text only needs inline escaping; whitespace is collapsed so each
+  // entry stays on one line and text cannot start a new block.
   function markdownText(value) {
-    return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-      .replace(/([\\`*_\[\]{}()#!|~+\-.])/g, "\\$1").replace(/\r\n?/g, "\n").replace(/\n/g, "  \n");
+    return String(value).replace(/\s+/g, " ").trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/([\\`*_\[\]~|])/g, "\\$1");
+  }
+  function guideLetter(spelling) {
+    const first = [...spelling.normalize("NFD")][0] || "";
+    return /\p{L}/u.test(first) ? first.toLocaleUpperCase() : "Other";
   }
   function markdown(data, { includeNotes = false, includeDates = false, filtered = false } = {}) {
-    const lines = ["# Dictionary", "", filtered ? "Current filtered dictionary." : "Accepted Defined words.", ""];
+    const lines = ["# Dictionary", "", filtered ? "Current filtered dictionary." : "Accepted Defined words."];
+    let letter = null;
     for (const entry of [...data].sort(compare)) {
-      lines.push(`## ${markdownText(entry.spelling.replace(/\s+/g, " "))}`, "", `**Pronunciation:** /${markdownText(entry.ipa)}/`, "");
-      if (entry.category !== "Defined") lines.push(`**Category:** ${entry.category}`, "");
-      lines.push(markdownText(entry.definition || "No definition"), "");
-      if (includeDates && entry.definition_updated_at) lines.push(`**Definition updated:** ${entry.definition_updated_at}`, "");
-      if (includeNotes && entry.notes.length) {
-        lines.push("**Notes:**", "");
-        for (const note of entry.notes) lines.push(`- ${markdownText(note.author)}${note.created_at ? ` (${note.created_at})` : ""}: ${markdownText(note.text).replace(/\n/g, "\n  ")}`);
-        lines.push("");
+      const next = guideLetter(entry.spelling);
+      if (next !== letter) { letter = next; lines.push("", `## ${letter}`); }
+      let line = `**${markdownText(entry.spelling)}**`;
+      if (entry.ipa) line += ` /${markdownText(entry.ipa)}/`;
+      if (entry.category !== "Defined") line += ` *${entry.category.toLowerCase()}*`;
+      if (entry.definition) line += ` — ${markdownText(entry.definition)}`;
+      if (includeDates && entry.definition_updated_at) line += ` (${entry.definition_updated_at.slice(0, 10)})`;
+      lines.push("", line);
+      if (includeNotes) for (const note of entry.notes) {
+        lines.push(`- ${markdownText(note.author)}${note.created_at ? ` (${note.created_at.slice(0, 10)})` : ""}: ${markdownText(note.text)}`);
       }
     }
-    return lines.join("\n");
+    return lines.join("\n") + "\n";
   }
   const columns = ["spelling", "ipa", "definition", "category", "definition_author", "definition_editor", "definition_updated_at",
     "hearted_user_count", "hearted_users", "notes", "relationships"];

@@ -40,13 +40,19 @@ const frozen = api.entries(grouped, advancedSnapshot).find(entry => entry.spelli
 assert.equal(frozen.definition, heat.definition); assert.equal(frozen.definition_author, heat.definition_author);
 assert.equal(frozen.definition_editor, heat.definition_editor); assert.equal(frozen.definition_updated_at, heat.definition_updated_at);
 const md = api.markdown(result);
-assert.doesNotMatch(md, /Definition updated|A note|NEVER EXPORT/);
-assert.match(md, /\*\*Category:\*\* Candidate/); assert.match(md, /No definition/);
-assert.match(md, /&lt;burn&gt; &amp; \\\[heat\\\]/);
-assert.match(md, /hot; fire  \n/);
+assert.doesNotMatch(md, /1970-01-01|A note|NEVER EXPORT/);
+assert.match(md, /^\*\*etos\*\* \/ɛtos\/ — hot; fire &lt;burn&gt; &amp; \\\[heat\\\]$/m, 'Entry is one line: word, IPA, definition');
+assert.match(md, /^\*\*=ka\*\* \/ka\/ \*candidate\* — \+sun,"bright"$/m);
+assert.match(md, /^\*\*mi\*\* \/mi\/ \*undefined\*$/m);
+assert.deepEqual(md.match(/^## .*/gm), ['## Other', '## E', '## M'], 'Guide letters group entries');
+assert.equal(md.match(/^\*\*/gm).length, 3);
 const rich = api.markdown(result, { includeNotes: true, includeDates: true, filtered: true });
-assert.match(rich, /Definition updated/); assert.match(rich, /A note/); assert.match(rich, /bob/);
+assert.match(rich, /^\*\*etos\*\* .* \(1970-01-01\)$/m, 'Optional date stays on the entry line');
+assert.match(rich, /^- bob \(1970-01-01\): A note with, "quotes"$/m);
 assert.match(rich, /Current filtered dictionary/);
+assert.doesNotMatch(rich, /^\*\*mi\*\*.*\(/m, 'Undefined words have no definition date');
+assert.match(api.markdown([{ ...heat, spelling: 'a*b', ipa: 'a.b', definition: '# not\n- a list' }]),
+  /^\*\*a\\\*b\*\* \/a\.b\/ — # not - a list$/m, 'User text cannot add emphasis or blocks; IPA dots stay readable');
 function parseCsv(text) {
   const out = []; let row = [], value = '', quoted = false;
   text = text.replace(/^\uFEFF/, '');
