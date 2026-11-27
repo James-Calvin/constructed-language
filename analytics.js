@@ -2,6 +2,7 @@
   "use strict";
   const api = root.SECRET_SYMBOL_ANALYTICS;
   const rules = root.LOVE_LANGUAGE_RULES;
+  const transitions = root.SECRET_SYMBOL_TRANSITIONS;
   const runtime = root.LOVE_LANGUAGE_SHARED.createAwsRuntime();
   const el = id => document.getElementById(id);
   const checks = [...document.querySelectorAll('input[name="category"]')];
@@ -12,6 +13,40 @@
     if (text != null) element.textContent = text;
     if (className) element.className = className;
     return element;
+  }
+  // P(next | previous) as a heatmap table: one sequential hue (the accent),
+  // brighter for likelier transitions; every cell also carries its number.
+  function transitionSection(categories) {
+    const model = transitions.build(rows, rules.loadActiveRuleConfig(), { categories });
+    const { rows: previous, columns } = transitions.axes(model);
+    const label = (symbol, side) => symbol === transitions.START && side === "row" ? "Start"
+      : symbol === transitions.END && side === "column" ? "End" : symbol;
+    const section = node("section", null, "analytics-chart analytics-transitions");
+    section.appendChild(node("h2", "Symbol transitions"));
+    section.appendChild(node("p", "Each row is the previous symbol (or the start of a word). Each cell is the chance, in percent, that the column's symbol comes next (or that the word ends). Rows add up to 100%, give or take rounding. Hover a cell for its counts. Uses the selected categories; word position doesn't apply.", "analytics-note"));
+    if (!previous.length) { section.appendChild(node("p", "No analyzed words in the selected categories.")); return section; }
+    const wrapper = node("div", null, "analytics-table-scroll");
+    const table = node("table", null, "analytics-transition-table");
+    table.appendChild(node("caption", "Probability of each next symbol given the previous symbol, in percent"));
+    const head = node("thead"), headings = node("tr");
+    const corner = node("th", "Previous ↓ · Next →"); corner.setAttribute("scope", "col"); headings.appendChild(corner);
+    for (const symbol of columns) { const cell = node("th", label(symbol, "column")); cell.setAttribute("scope", "col"); headings.appendChild(cell); }
+    head.appendChild(headings); table.appendChild(head);
+    const body = node("tbody");
+    for (const from of previous) {
+      const row = node("tr"), total = model.totals.get(from);
+      const heading = node("th", `${label(from, "row")} (${total})`); heading.setAttribute("scope", "row"); row.appendChild(heading);
+      for (const to of columns) {
+        const count = transitions.count(model, from, to), p = count / total;
+        const cell = node("td", count ? String(Math.round(p * 100)) : "");
+        if (count) cell.style.background = `rgba(0, 153, 255, ${(0.1 + 0.55 * p).toFixed(3)})`;
+        cell.title = `${label(to, "column")} after ${label(from, "row")}: ${(p * 100).toFixed(1)}% (${count} of ${total})`;
+        row.appendChild(cell);
+      }
+      body.appendChild(row);
+    }
+    table.appendChild(body); wrapper.appendChild(table); section.appendChild(wrapper);
+    return section;
   }
   function render() {
     const scroll = [root.scrollX, root.scrollY];
@@ -75,6 +110,7 @@
         table.appendChild(body); wrapper.appendChild(table); details.appendChild(wrapper); section.appendChild(details);
         charts.appendChild(section);
       }
+      charts.appendChild(transitionSection(categories));
     }
     el("analyticsDiagnostics").hidden = !categories.length || !report.excluded.length || !report.symbols.length;
     el("analyticsDiagnosticsTitle").textContent = `Excluded spellings (${report.excluded.length})`;

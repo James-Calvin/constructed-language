@@ -8,12 +8,12 @@ It is a static site: plain HTML, CSS, and browser JavaScript with no build step 
 
 | Page | What it does |
 | --- | --- |
-| `index.html` | Word generator: syllable counts, starts-with/ends-with constraints, and normalization that favors underused sounds. |
+| `index.html` | Word generator. **Rules** mode uses syllable counts, starts-with/ends-with constraints, and normalization that favors underused sounds. **Current distribution** mode builds words symbol by symbol from how often each symbol follows another in saved words. |
 | `dictionary.html` | Shared dictionary: Defined, Candidate, and Undefined categories, search, hearts, approvals, notes, and Markdown/CSV downloads. |
 | `meanings.html` | Concepts that still need a word, and assigning words to them. |
 | `flashcards.html` | Study rounds over dictionary words and shared sentence cards. |
 | `settings.html` | Phonology rules: vowels, consonants, syllable patterns, and transition/ending bans. |
-| `analytics.html` | Symbol-frequency charts for saved words. |
+| `analytics.html` | Symbol-frequency charts for saved words, and a table of P(next symbol \| previous symbol). |
 | `word-building.html` | Compound workbench (reachable by URL; intentionally not in the navigation). |
 
 Every page loads `auth.js` first, which shows a sign-in screen and then loads the page's scripts. This gate only hides the interface. It does not protect the data in AWS.

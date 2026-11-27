@@ -40,13 +40,30 @@ const resultsList = document.getElementById("results");
 const generatedWords = new Set();
 let generatorRevision = 0;
 let generatorSync;
+function groupGeneratorItems(items){const store=getGeneratorSnapshotStore();return store?.peek()===items?store.words():SECRET_MEANING_REQUESTS.groupWords(items);}
+function requestGeneratorRefresh(options={}){if(options.force)getGeneratorSnapshotStore()?.invalidate();if(generatorSync)void generatorSync.request();}
 const generatorConstraints = window.SECRET_GENERATOR_CONSTRAINTS.create({
   document,
   config: () => activeRuleConfig,
   onChange: () => clampSyllables(false),
-  group:items=>{const store=getGeneratorSnapshotStore();return store?.peek()===items?store.words():SECRET_MEANING_REQUESTS.groupWords(items);},
-  requestRefresh: (options={}) => { if(options.force)getGeneratorSnapshotStore()?.invalidate();if (generatorSync) void generatorSync.request(); }
+  group:groupGeneratorItems,
+  requestRefresh:requestGeneratorRefresh
 });
+const generatorDistribution = window.SECRET_GENERATOR_DISTRIBUTION.create({
+  document, config: () => activeRuleConfig, rules: window.LOVE_LANGUAGE_RULES,
+  onChange: () => clampSyllables(false), group: groupGeneratorItems, requestRefresh: requestGeneratorRefresh,
+  storage: (() => { try { return window.localStorage; } catch { return null; } })()
+});
+// Both generator modes learn from the same shared dictionary snapshot.
+const generatorData = {
+  enabled: () => generatorConstraints.enabled() || generatorDistribution.enabled(),
+  accept(items) { generatorConstraints.accept(items); generatorDistribution.accept(items); },
+  remember(item) { generatorConstraints.remember(item); generatorDistribution.remember(item); },
+  success() { generatorConstraints.success(); generatorDistribution.success(); },
+  error() { generatorConstraints.error(); generatorDistribution.error(); }
+};
+const usesConstrainedSearch = () => !generatorDistribution.enabled() &&
+  Boolean(wordPrefixInput.value.trim() || wordSuffixInput.value.trim() || generatorConstraints.enabled());
 const rowStateById = new Map();
 let generatorDefinitionPicker = null;
 let generatorPickerRowId = null;
@@ -423,10 +440,26 @@ function setGenerationStatus(message, isError = true) {
   generationStatus.classList.toggle("is-error", Boolean(hasMessage && isError));
 }
 
+function evaluateDistributionAvailability() {
+  // Distribution words are checked against the rules after sampling, so only
+  // valid rules are needed here, not patterns for the (unused) syllable range.
+  const validation = rulesApi.validateRuleConfig ? rulesApi.validateRuleConfig(activeRuleConfig) : { isValid: true, errors: [] };
+  if (!validation.isValid) return { isReady: false, message: validation.errors[0] || "Rules are invalid." };
+  if (window.SECRET_ROOT_CONTEXT?.isActive()) return { isReady: false, message: "Clear root context to generate from the current distribution." };
+  const availability = generatorDistribution.availability();
+  return { isReady: availability.ready, message: availability.message };
+}
+
 function syncGenerationAvailability(min, max) {
-  ruleConfigCompatibility = evaluateRuleConfigCompatibility(activeRuleConfig, min, max);
   if (prefixStatus) prefixStatus.textContent = "";
-  if (ruleConfigCompatibility.isReady && (wordPrefixInput.value.trim() || wordSuffixInput.value.trim() || generatorConstraints.enabled())) {
+  if (generatorDistribution.enabled()) {
+    ruleConfigCompatibility = evaluateDistributionAvailability();
+    if (generateBtn) generateBtn.disabled = !ruleConfigCompatibility.isReady;
+    setGenerationStatus(ruleConfigCompatibility.isReady ? "" : ruleConfigCompatibility.message, !ruleConfigCompatibility.isReady);
+    return ruleConfigCompatibility;
+  }
+  ruleConfigCompatibility = evaluateRuleConfigCompatibility(activeRuleConfig, min, max);
+  if (ruleConfigCompatibility.isReady && usesConstrainedSearch()) {
     const prefixValidation = window.SECRET_PREFIX_GENERATOR.search(activeRuleConfig, wordPrefixInput.value, min, max,
       false, new Set(), { suffix: wordSuffixInput.value });
     prefixStatus.textContent = prefixValidation.message || "";
@@ -757,7 +790,7 @@ async function putCurrentUserRecord(state, overrides = {}, options = { heartActi
   state.meaningUpdatedTimestamp = item.meaningUpdatedTimestamp;
   state.unheartedTimestamp = item.unheartedTimestamp;
   generatorRevision++;
-  generatorConstraints.remember(item);
+  generatorData.remember(item);
   rememberGeneratorRecord(item);
   await window.SECRET_ROOT_CONTEXT?.saved(state,item);
 }
@@ -1423,7 +1456,7 @@ function getGeneratorDefinitionPicker() {
         applyCurrentUserMatchToState(state, item);
       }
       rememberGeneratorRecord(item);
-      generatorConstraints.remember(item);
+      generatorData.remember(item);
       if (state) void window.SECRET_ROOT_CONTEXT?.saved(state,item);
       flushPersistedRowsSave();
       if (generatorSync) void generatorSync.request();
@@ -1441,7 +1474,7 @@ async function openGeneratorDefinitionPicker(rowId) {
     const items = await readGeneratorDefinitionRequests();
     if (!rowStateById.has(rowId)) return;
     applyGeneratorDictionaryMatches(state, items.filter(item => item.word === state.word && item.pronunciation));
-    generatorConstraints.accept(items);
+    generatorData.accept(items);
     syncDisplayMeaning(state, findNewestNonEmptyMeaningMatch(state.wordRecords));
     const picker = getGeneratorDefinitionPicker();
     picker.load(items); generatorPickerRowId = rowId; state.saveStatus = "idle";
@@ -1832,7 +1865,7 @@ async function handleSaveMeaning(rowId) {
       for (const base of rows.filter(record => hasMeaningText(record.meaning))) {
         const item = { ...base, meaning: null, meaningUpdatedTimestamp: null, updatedTimestamp: Date.now() };
         await SECRET_DEFINITIONS.save(getHeartsTableClient(), awsConfig.heartsTableName, item, { base });
-        generatorRevision++; generatorConstraints.remember(item); rememberGeneratorRecord(item);
+        generatorRevision++; generatorData.remember(item); rememberGeneratorRecord(item);
       }
       state.ownMeaning = null; state.draftMeaning = ""; state.hasDraftCache = false;
       state.displayMeaning = null; state.isEditing = false;
@@ -1876,7 +1909,7 @@ async function handleSaveMeaning(rowId) {
         { base: state.definitionBase, editor: getCurrentUserId() });
       if (item.user !== getCurrentUserId()) state.ownMeaning = previousOwnMeaning;
       else state.meaningUpdatedTimestamp = item.meaningUpdatedTimestamp;
-      generatorRevision++; generatorConstraints.remember(item); rememberGeneratorRecord(item);
+      generatorRevision++; generatorData.remember(item); rememberGeneratorRecord(item);
       await window.SECRET_ROOT_CONTEXT?.saved(state,item);
     } else {
       await persistOwnMeaning(state, trimmedMeaning);
@@ -2021,7 +2054,12 @@ function buildWord(min, max) {
 }
 
 function generateUniqueWord(min, max) {
-  if (wordPrefixInput.value.trim() || wordSuffixInput.value.trim() || generatorConstraints.enabled()) {
+  if (generatorDistribution.enabled()) {
+    const result = generatorDistribution.generate(generatedWords);
+    if (!result.candidate) setGenerationStatus(result.message);
+    return result.candidate ? { ...result.candidate, rowId: createRowId(), timestamp: Date.now() } : null;
+  }
+  if (usesConstrainedSearch()) {
     const result = window.SECRET_PREFIX_GENERATOR.search(activeRuleConfig, wordPrefixInput.value,
       min, max, true, generatedWords, generatorConstraints.options());
     if (!result.candidate) setGenerationStatus(result.message);
@@ -2086,7 +2124,7 @@ function addResult() {
   const generated = generateUniqueWord(min, max);
 
   if (!generated) {
-    if (!(wordPrefixInput.value.trim() || wordSuffixInput.value.trim() || generatorConstraints.enabled())) {
+    if (!usesConstrainedSearch() && !generatorDistribution.enabled()) {
       setGenerationStatus("Could not generate a unique word with the current rules.");
     }
     return;
@@ -2243,10 +2281,10 @@ generatorSync = SECRET_COOPERATIVE_REFRESH.start({
   isBusy: () => Boolean(window.SECRET_ROOT_CONTEXT?.isBusy()) || Boolean(generatorDefinitionPicker?.isOpen()) || [...rowStateById.values()].some(state => state.isEditing || state.saveStatus !== "idle") ||
     Boolean(document.activeElement && resultsList.contains(document.activeElement) &&
       document.activeElement.matches("input, textarea, select")),
-  version: () => `${generatorRevision}:${generatorConstraints.enabled()}:${rowStateById.size > 0}`,
+  version: () => `${generatorRevision}:${generatorData.enabled()}:${rowStateById.size > 0}`,
   nextDelay:()=>getGeneratorSnapshotStore()?.remaining()??30000,
   read: async () => {
-    if (rowStateById.size === 0 && !generatorConstraints.enabled() && !window.SECRET_ROOT_CONTEXT?.isActive()) return [];
+    if (rowStateById.size === 0 && !generatorData.enabled() && !window.SECRET_ROOT_CONTEXT?.isActive()) return [];
     const store=getGeneratorSnapshotStore();if(store){if(!store.fresh())setGeneratorSyncStatus(store.peek()?"Showing cached saved words; refreshing…":"Loading saved hearts and definitions…");return store.refresh();}
     if (!isHeartsConfigured || !await ensureAwsCredentials()) throw new Error("Database access is unavailable.");
     const items = [];
@@ -2260,12 +2298,12 @@ generatorSync = SECRET_COOPERATIVE_REFRESH.start({
     return items;
   },
   apply: items => {
-    if(!rowStateById.size&&!generatorConstraints.enabled()&&!window.SECRET_ROOT_CONTEXT?.isActive())return;
+    if(!rowStateById.size&&!generatorData.enabled()&&!window.SECRET_ROOT_CONTEXT?.isActive())return;
     const started=window.performance?.now?.()??Date.now(),store=getGeneratorSnapshotStore();
     let byWord;
     if(!store||store.peek()!==items){byWord=new Map();for(const item of items){if(!item.word||!item.pronunciation)continue;if(!byWord.has(item.word))byWord.set(item.word,[]);byWord.get(item.word).push(item);}}
     // A skipped read with no rows and normalization off is not a dictionary snapshot.
-    if (rowStateById.size || generatorConstraints.enabled()) generatorConstraints.accept(items);
+    if (rowStateById.size || generatorData.enabled()) generatorData.accept(items);
     if (generatorDefinitionPicker) generatorDefinitionPicker.load(items);
     window.SECRET_ROOT_CONTEXT?.accept(items);
     for (const state of rowStateById.values()) {
@@ -2295,9 +2333,9 @@ generatorSync = SECRET_COOPERATIVE_REFRESH.start({
     window.SECRET_DICTIONARY_CACHE?.measure("generatorRenderMilliseconds",(window.performance?.now?.()??Date.now())-started);
     window.SECRET_DICTIONARY_CACHE?.measure("generatorUsableMilliseconds",window.performance?.now?.()??0);
   },
-  onSuccess: () => {generatorConstraints.success();setGeneratorSyncStatus("");const retry=document.getElementById?.("generatorDictionaryRetry");if(retry)retry.hidden=true;},
+  onSuccess: () => {generatorData.success();setGeneratorSyncStatus("");const retry=document.getElementById?.("generatorDictionaryRetry");if(retry)retry.hidden=true;},
   onError: error => {
-    generatorConstraints.error();
+    generatorData.error();
     window.SECRET_ROOT_CONTEXT?.error();
     setGeneratorSyncStatus("Could not refresh saved words. Keeping the last successful view; automatic refresh will retry.");
     const retry=document.getElementById?.("generatorDictionaryRetry");if(retry)retry.hidden=false;
@@ -2308,7 +2346,7 @@ window.addEventListener("beforeunload", () => generatorSync.stop());
 document.getElementById?.("generatorDictionaryRetry")?.addEventListener("click",()=>{getGeneratorSnapshotStore()?.invalidate();void generatorSync.request();});
 if (window.SECRET_ROOT_CONTEXT)clampSyllables(false);
 const initialSnapshot=getGeneratorSnapshotStore()?.peek();
-if(initialSnapshot&&(rowStateById.size||generatorConstraints.enabled()||window.SECRET_ROOT_CONTEXT?.isActive())){
+if(initialSnapshot&&(rowStateById.size||generatorData.enabled()||window.SECRET_ROOT_CONTEXT?.isActive())){
   // Paint cached hearts and definitions before waiting on AWS credentials.
   const byWord=new Map();for(const item of initialSnapshot){if(!item.word||!item.pronunciation)continue;if(!byWord.has(item.word))byWord.set(item.word,[]);byWord.get(item.word).push(item);}
   for(const state of rowStateById.values()){
@@ -2318,7 +2356,7 @@ if(initialSnapshot&&(rowStateById.size||generatorConstraints.enabled()||window.S
     applyGeneratorDictionaryMatches(state,matches);syncDisplayMeaning(state,findNewestNonEmptyMeaningMatch(matches));
     state.dictionarySignature=SECRET_COOPERATIVE_REFRESH.fingerprint(matches);renderRow(state.rowId);
   }
-  generatorConstraints.accept(initialSnapshot);window.SECRET_ROOT_CONTEXT?.accept(initialSnapshot);
+  generatorData.accept(initialSnapshot);window.SECRET_ROOT_CONTEXT?.accept(initialSnapshot);
   generatorSync.seed(initialSnapshot);
 }
-if(rowStateById.size||generatorConstraints.enabled()||window.SECRET_ROOT_CONTEXT?.isActive())void generatorSync.request();
+if(rowStateById.size||generatorData.enabled()||window.SECRET_ROOT_CONTEXT?.isActive())void generatorSync.request();

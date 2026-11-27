@@ -390,6 +390,15 @@ h2 {
   transition: transform 0.12s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+.generator-mode { margin: 0 0 1.1rem; padding: .75rem; border: 1px solid var(--border); border-radius: .5rem; min-width: 0; color: var(--text-muted); }
+.generator-mode legend { color: var(--text-main); font-weight: 700; padding: 0 .3rem; }
+.generator-mode-choices { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.1rem; }
+.generator-mode-choices label { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+.generator-mode input { accent-color: var(--accent); margin: 0; }
+.generator-mode :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.distribution-options > p { font-size: .85rem; margin: .75rem 0; }
+.distribution-options[hidden], .prefix-options[hidden] { display: none; }
+.control-item input:disabled { opacity: .45; cursor: not-allowed; }
 .prefix-options { margin: 0 0 1.2rem; color: var(--text-muted); }
 .prefix-options summary { cursor: pointer; margin-bottom: 0.6rem; }
 .prefix-options label { display: block; margin-bottom: 0.35rem; }
@@ -2420,6 +2429,14 @@ fieldset.analytics-controls { border: 1px solid var(--border); border-radius: .5
 .analytics-data table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: .75rem; }
 .analytics-data th, .analytics-data td { padding: .5rem; text-align: right; border-bottom: 1px solid var(--border); }
 .analytics-data th:first-child { text-align: left; }
+.analytics-note { color: var(--text-muted); font-size: .85rem; }
+.analytics-transition-table { border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; font-size: .85rem; }
+.analytics-transition-table caption { text-align: left; color: var(--text-muted); padding-bottom: .5rem; }
+.analytics-transition-table th, .analytics-transition-table td { min-width: 2.4rem; padding: .4rem .35rem; text-align: center; border-radius: 4px; }
+.analytics-transition-table thead th { color: var(--text-muted); font-weight: 600; }
+.analytics-transition-table tbody th { text-align: left; white-space: nowrap; position: sticky; left: 0; background: var(--bg-panel); z-index: 1; }
+.analytics-transition-table thead th:first-child { text-align: left; white-space: nowrap; position: sticky; left: 0; background: var(--bg-panel); z-index: 1; }
+.analytics-transition-table td { color: var(--text-main); background: var(--bg-input); cursor: default; }
 .analytics-footnote { color: var(--text-muted); font-size: .85rem; margin-top: 1.5rem; }
 @media (max-width: 480px) {
   .analytics-chart { padding: .65rem; }

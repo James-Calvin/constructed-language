@@ -18,7 +18,7 @@ async function run(){
     findNewestCurrentUserMatch:matches=>matches.find(row=>row.user==='alice'),findNewestNonEmptyMeaningMatch:matches=>matches.find(row=>row.meaning),
     sortMatchesByMeaningDesc:matches=>matches,getCurrentUserId:()=> 'alice',generatorRevision:0,
     generatorDefinitionPicker:null,document:{activeElement:null,getElementById:()=>null},flushPersistedRowsSave(){},
-    generatorConstraints:{enabled:()=>false,accept(){},success(){},error(){}},getGeneratorSnapshotStore:()=>cache,setGeneratorSyncStatus(){},
+    generatorConstraints:{enabled:()=>false,accept(){},success(){},error(){}},generatorData:{enabled:()=>false,accept(){},success(){},error(){}},getGeneratorSnapshotStore:()=>cache,setGeneratorSyncStatus(){},
     isHeartsConfigured:true,ensureAwsCredentials:async()=>true,getHeartsTableClient:()=>client,awsConfig:{heartsTableName:'test'},
     SECRET_COOPERATIVE_REFRESH:{fingerprint,start:options=>{syncOptions=options;return{
       request:async()=>{const items=await options.read();options.apply(items);options.onSuccess();},seed(){},stop(){}};}},

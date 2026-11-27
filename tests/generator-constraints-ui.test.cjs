@@ -68,6 +68,8 @@ const context={
   getHeartsTableClient:()=>({scan:()=>({promise:async()=>({Items:data})})}),awsConfig:{heartsTableName:'secretWords'},
   window:{addEventListener(){}},flushPersistedRowsSave(){},console:{warn(){}}
 };
+// The refresh block talks to the wrapper shared by normalization and distribution mode.
+context.generatorData=context.generatorConstraints;
 const script=fs.readFileSync('script.js','utf8');
 vm.runInNewContext(script.slice(script.indexOf('generatorSync = SECRET_COOPERATIVE_REFRESH.start')),context);
 (async()=>{

@@ -93,6 +93,16 @@ For diagnostics, set `sessionStorage.setItem('secret.performance.debug', '1')` i
 - [x] Add independent start, all-position, and end normalization with per-setting Defined, Candidates, and Undefined populations. Favor underrepresented symbols using separate vowel/consonant count baselines.
 - [x] Apply weighted choices only to rule-valid completions; reuse cooperative dictionary refresh, preserve controls, and retain successful counts on read failures.
 
+## Distribution-based generation
+
+- [x] Add a Generate using choice between Rules and Current distribution. Current distribution is mutually exclusive with the syllable range and Constraints (starts/ends with, normalization).
+- [x] Build a first-order Markov model of configured symbols from saved words, with start and end states and Defined/Candidates/Undefined populations (Undefined off by default). Preferences are remembered per browser.
+- [x] Generate symbol by symbol from observed transitions only, rejecting saved/generated spellings and words that break the current rules; rule analysis supplies syllable breaks and IPA.
+- [x] Show P(next | previous) on the analytics page as a shaded table, with Start/End states, per-row totals and per-cell counts.
+- [ ] Manually verify the generator mode switch and the analytics transition table in desktop/mobile browsers after deployment.
+
+Small dictionaries mostly recombine existing word beginnings and endings; the output becomes more varied as words are added.
+
 ## Shared flashcards
 
 - [x] Study Defined words, optional Candidates, and shared sentence/translation cards with randomized starting sides, click-to-flip, and Back/Next controls.

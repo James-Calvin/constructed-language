@@ -22,6 +22,25 @@
 
     <h1>Language Word Generator</h1>
 
+    <fieldset class="generator-mode">
+      <legend>Generate using</legend>
+      <div class="generator-mode-choices">
+        <label><input id="generatorModeRules" type="radio" name="generatorMode" value="rules" checked> Rules</label>
+        <label><input id="generatorModeDistribution" type="radio" name="generatorMode" value="distribution"> Current distribution</label>
+      </div>
+      <div id="distributionOptions" class="distribution-options" hidden>
+        <p>Builds each word one symbol at a time, picking the next symbol by how often it follows the previous one in saved words. Word length comes from the saved words too, so the syllable range and Constraints are not used. Words must still fit the current rules.</p>
+        <div class="generator-mode-choices" role="group" aria-label="Learn from">
+          <span>Learn from:</span>
+          <label><input type="checkbox" name="distributionCategory" value="defined" checked> Defined</label>
+          <label><input type="checkbox" name="distributionCategory" value="candidate" checked> Candidates</label>
+          <label><input type="checkbox" name="distributionCategory" value="undefined"> Undefined</label>
+        </div>
+        <p id="distributionStatus" role="status" aria-live="polite"></p>
+        <button id="distributionRetry" type="button" hidden>Retry dictionary load</button>
+      </div>
+    </fieldset>
+
     <section class="controls" aria-label="Generation settings">
       <div class="controls-left">
         <div class="control-item">
@@ -78,6 +97,8 @@
   <script type="application/x-protected-script" data-protected-src="symbol-analytics.js"></script>
   <script type="application/x-protected-script" data-protected-src="generator-normalization.js"></script>
   <script type="application/x-protected-script" data-protected-src="generator-constraints.js"></script>
+  <script type="application/x-protected-script" data-protected-src="symbol-transitions.js"></script>
+  <script type="application/x-protected-script" data-protected-src="generator-distribution.js"></script>
   <script type="application/x-protected-script" data-protected-src="word-relationships.js"></script>
   <script type="application/x-protected-script" data-protected-src="root-generation.js"></script>
   <script type="application/x-protected-script" data-protected-src="script.js"></script>
