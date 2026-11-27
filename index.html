@@ -22,25 +22,6 @@
 
     <h1>Language Word Generator</h1>
 
-    <fieldset class="generator-mode">
-      <legend>Generate using</legend>
-      <div class="generator-mode-choices">
-        <label><input id="generatorModeRules" type="radio" name="generatorMode" value="rules" checked> Rules</label>
-        <label><input id="generatorModeDistribution" type="radio" name="generatorMode" value="distribution"> Current distribution</label>
-      </div>
-      <div id="distributionOptions" class="distribution-options" hidden>
-        <p>Builds each word one symbol at a time, picking the next symbol by how often it follows the previous one in saved words. Word length comes from the saved words too, so the syllable range and Constraints are not used. Words must still fit the current rules.</p>
-        <div class="generator-mode-choices" role="group" aria-label="Learn from">
-          <span>Learn from:</span>
-          <label><input type="checkbox" name="distributionCategory" value="defined" checked> Defined</label>
-          <label><input type="checkbox" name="distributionCategory" value="candidate" checked> Candidates</label>
-          <label><input type="checkbox" name="distributionCategory" value="undefined"> Undefined</label>
-        </div>
-        <p id="distributionStatus" role="status" aria-live="polite"></p>
-        <button id="distributionRetry" type="button" hidden>Retry dictionary load</button>
-      </div>
-    </fieldset>
-
     <section class="controls" aria-label="Generation settings">
       <div class="controls-left">
         <div class="control-item">
@@ -56,18 +37,38 @@
 
     <details class="prefix-options">
       <summary>Constraints</summary>
-      <label for="wordPrefix">Starts with (optional)</label>
-      <input id="wordPrefix" type="text" autocomplete="off" spellcheck="false" aria-describedby="prefixStatus">
-      <p id="prefixStatus" role="status" aria-live="polite"></p>
-      <label for="wordSuffix">Ends with (optional)</label>
-      <input id="wordSuffix" type="text" autocomplete="off" spellcheck="false" aria-describedby="prefixStatus">
-      <fieldset class="normalization-controls">
-        <legend>Normalize</legend>
-        <p>Favor underrepresented symbols in saved words. These weights bias symbol choices, not the exact distribution of complete words.</p>
-        <div id="normalizationRows"></div>
-        <p id="normalizationStatus" role="status" aria-live="polite"></p>
-        <button id="normalizationRetry" type="button" hidden>Retry dictionary load</button>
+      <fieldset class="generator-mode">
+        <legend>Generate using</legend>
+        <div class="generator-mode-choices">
+          <label><input id="generatorModeRules" type="radio" name="generatorMode" value="rules" checked> Rules</label>
+          <label><input id="generatorModeDistribution" type="radio" name="generatorMode" value="distribution"> Current distribution</label>
+        </div>
+        <div id="distributionOptions" class="distribution-options" hidden>
+          <p>Builds each word one symbol at a time, picking the next symbol by how often it follows the previous one in saved words. Word length comes from the saved words too, so the syllable range, Starts/Ends with, and Normalize are not used. Words must still fit the current rules.</p>
+          <div class="generator-mode-choices" role="group" aria-label="Learn from">
+            <span>Learn from:</span>
+            <label><input type="checkbox" name="distributionCategory" value="defined" checked> Defined</label>
+            <label><input type="checkbox" name="distributionCategory" value="candidate" checked> Candidates</label>
+            <label><input type="checkbox" name="distributionCategory" value="undefined"> Undefined</label>
+          </div>
+          <p id="distributionStatus" role="status" aria-live="polite"></p>
+          <button id="distributionRetry" type="button" hidden>Retry dictionary load</button>
+        </div>
       </fieldset>
+      <div id="ruleConstraints">
+        <label for="wordPrefix">Starts with (optional)</label>
+        <input id="wordPrefix" type="text" autocomplete="off" spellcheck="false" aria-describedby="prefixStatus">
+        <p id="prefixStatus" role="status" aria-live="polite"></p>
+        <label for="wordSuffix">Ends with (optional)</label>
+        <input id="wordSuffix" type="text" autocomplete="off" spellcheck="false" aria-describedby="prefixStatus">
+        <fieldset class="normalization-controls">
+          <legend>Normalize</legend>
+          <p>Favor underrepresented symbols in saved words. These weights bias symbol choices, not the exact distribution of complete words.</p>
+          <div id="normalizationRows"></div>
+          <p id="normalizationStatus" role="status" aria-live="polite"></p>
+          <button id="normalizationRetry" type="button" hidden>Retry dictionary load</button>
+        </fieldset>
+      </div>
     </details>
     <button id="generateBtn" class="generate-btn" type="button">Generate</button>
     <p id="generationStatus" class="generation-status is-hidden" role="status" aria-live="polite"></p>

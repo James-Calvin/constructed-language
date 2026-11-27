@@ -3,7 +3,7 @@
   const STORAGE_KEY = "secret.generator-distribution.v1";
   // Rules mode and Current distribution mode are mutually exclusive: in
   // distribution mode, word length and symbols come from saved words, so the
-  // syllable range and Constraints (starts/ends with, normalization) are off.
+  // syllable range and rule constraints (starts/ends with, normalization) are off.
   function create({ document, config, rules, onChange, requestRefresh, group, storage = null,
     random = Math.random, transitions = root.SECRET_SYMBOL_TRANSITIONS }) {
     const el = id => document.getElementById(id);
@@ -32,8 +32,8 @@
       const on = enabled();
       panel.hidden = !on;
       for (const id of ["minSyllables", "maxSyllables"]) { const input = el(id); if (input) input.disabled = on; }
-      const constraints = document.querySelector(".prefix-options");
-      if (constraints) constraints.hidden = on;
+      const ruleConstraints = el("ruleConstraints");
+      if (ruleConstraints) ruleConstraints.hidden = on;
     }
     function updateStatus() {
       retry.hidden = !enabled() || !failed;
@@ -55,6 +55,9 @@
     for (const input of [modeRules, modeDistribution, ...checks]) input.addEventListener("change", changed);
     retry.addEventListener("click", () => requestRefresh({ force: true }));
     layout(); updateStatus();
+    // The mode lives inside Constraints; show it when a restored mode is
+    // disabling the syllable range, so the reason is visible.
+    if (enabled()) { const constraints = document.querySelector(".prefix-options"); if (constraints) constraints.open = true; }
     return {
       enabled,
       availability() {

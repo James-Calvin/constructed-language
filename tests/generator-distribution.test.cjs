@@ -4,6 +4,14 @@ for (const id of ['generatorModeRules', 'generatorModeDistribution', 'distributi
   assert.match(html, new RegExp(`id="${id}"`));
 assert.match(html, /id="generatorModeRules"[^>]*checked/, 'Rules mode is the default');
 assert.match(html, /<div id="distributionOptions"[^>]*hidden/);
+// Layout: syllable range, then the Constraints dropdown holding the mode
+// choice above the rule constraints, then Generate.
+const at = text => html.indexOf(text);
+assert.ok(at('id="minSyllables"') < at('<details class="prefix-options">'));
+assert.ok(at('<summary>Constraints</summary>') < at('class="generator-mode"'), 'The mode choice is inside Constraints');
+assert.ok(at('class="generator-mode"') < at('<div id="ruleConstraints">'));
+assert.ok(at('<div id="ruleConstraints">') < at('id="wordPrefix"') && at('id="normalizationRows"') < at('</details>'));
+assert.ok(at('</details>') < at('id="generateBtn"'), 'Constraints stays above the Generate button');
 const order = name => html.indexOf(`data-protected-src="${name}"`);
 assert.ok(order('symbol-analytics.js') < order('symbol-transitions.js'));
 assert.ok(order('meaning-requests.js') < order('symbol-transitions.js'));
@@ -22,9 +30,9 @@ function setup(saved = null) {
   const nodes = {
     generatorModeRules: new Element({ checked: true }), generatorModeDistribution: new Element(),
     distributionOptions: new Element({ hidden: true }), distributionStatus: new Element(), distributionRetry: new Element({ hidden: true }),
-    minSyllables: new Element(), maxSyllables: new Element()
+    minSyllables: new Element(), maxSyllables: new Element(), ruleConstraints: new Element()
   };
-  const constraints = new Element();
+  const constraints = nodes.ruleConstraints, details = new Element({ open: false });
   const checks = [['defined', true], ['candidate', true], ['undefined', false]].map(([value, checked]) => new Element({ value, checked }));
   const store = new Map(saved ? [[STORAGE_KEY, saved]] : []);
   const storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
@@ -32,7 +40,7 @@ function setup(saved = null) {
   const config = { vowels: [{ symbol: 'a', ipa: 'a' }, { symbol: 'o', ipa: 'o' }], consonants: [{ symbol: 'k', ipa: 'k' }, { symbol: 'n', ipa: 'n' }] };
   const analyzed = [];
   const controller = create({
-    document: { getElementById: id => nodes[id], querySelectorAll: () => checks, querySelector: () => constraints },
+    document: { getElementById: id => nodes[id], querySelectorAll: () => checks, querySelector: selector => selector === '.prefix-options' ? details : null },
     config: () => config, transitions, storage, random: Math.random,
     rules: { analyzeEntryAgainstRuleConfig({ word, config: active }) {
       assert.equal(active, config); analyzed.push(word);
@@ -41,7 +49,7 @@ function setup(saved = null) {
     onChange: () => calls.change++, requestRefresh: (options = {}) => calls.refresh.push(options),
     group: items => { calls.groups++; return requests.groupWords(items); }
   });
-  return { controller, nodes, constraints, checks, store, calls, analyzed };
+  return { controller, nodes, constraints, details, checks, store, calls, analyzed };
 }
 
 // Rules mode: nothing changes on the page and no dictionary is needed.
@@ -55,7 +63,7 @@ assert.equal(t.nodes.minSyllables.disabled, false); assert.equal(t.calls.refresh
 t.nodes.generatorModeDistribution.checked = true; t.nodes.generatorModeRules.checked = false; t.nodes.generatorModeDistribution.fire();
 assert.equal(t.controller.enabled(), true);
 assert.equal(t.nodes.distributionOptions.hidden, false);
-assert.equal(t.constraints.hidden, true, 'Constraints (starts/ends with, normalization) are hidden');
+assert.equal(t.constraints.hidden, true, 'Starts/ends with and normalization are hidden; the dropdown and mode choice stay');
 assert.equal(t.nodes.minSyllables.disabled, true); assert.equal(t.nodes.maxSyllables.disabled, true);
 assert.equal(t.calls.refresh.length, 1, 'Entering the mode loads saved words');
 assert.equal(t.controller.availability().ready, false);
@@ -100,8 +108,10 @@ assert.equal(t.nodes.distributionOptions.hidden, true); assert.equal(t.nodes.dis
 // Preferences restore per browser; unreadable preferences fall back to defaults.
 t = setup(JSON.stringify({ mode: 'distribution', categories: ['undefined'] }));
 assert.equal(t.controller.enabled(), true); assert.equal(t.constraints.hidden, true);
+assert.equal(t.details.open, true, 'A restored distribution mode opens Constraints so the mode is visible');
 assert.deepEqual(t.checks.map(input => input.checked), [false, false, true]);
 t = setup('{not json');
+assert.equal(t.details.open, false, 'Rules mode leaves Constraints closed');
 assert.equal(t.controller.enabled(), false); assert.deepEqual(t.checks.map(input => input.checked), [true, true, false]);
 
 // script.js routes generation, availability and the shared refresh through distribution mode.

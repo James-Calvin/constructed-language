@@ -390,14 +390,16 @@ h2 {
   transition: transform 0.12s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.generator-mode { margin: 0 0 1.1rem; padding: .75rem; border: 1px solid var(--border); border-radius: .5rem; min-width: 0; color: var(--text-muted); }
+.generator-mode { margin: 0 0 1rem; padding: .75rem; border: 1px solid var(--border); border-radius: .5rem; min-width: 0; color: var(--text-muted); }
 .generator-mode legend { color: var(--text-main); font-weight: 700; padding: 0 .3rem; }
 .generator-mode-choices { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.1rem; }
 .generator-mode-choices label { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
 .generator-mode input { accent-color: var(--accent); margin: 0; }
 .generator-mode :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .distribution-options > p { font-size: .85rem; margin: .75rem 0; }
-.distribution-options[hidden], .prefix-options[hidden] { display: none; }
+.distribution-options[hidden], #ruleConstraints[hidden] { display: none; }
+.prefix-options .generator-mode label { display: inline-flex; margin: 0; }
+.prefix-options .generator-mode input { width: auto; padding: 0; }
 .control-item input:disabled { opacity: .45; cursor: not-allowed; }
 .prefix-options { margin: 0 0 1.2rem; color: var(--text-muted); }
 .prefix-options summary { cursor: pointer; margin-bottom: 0.6rem; }

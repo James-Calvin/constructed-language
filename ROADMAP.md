@@ -95,7 +95,7 @@ For diagnostics, set `sessionStorage.setItem('secret.performance.debug', '1')` i
 
 ## Distribution-based generation
 
-- [x] Add a Generate using choice between Rules and Current distribution. Current distribution is mutually exclusive with the syllable range and Constraints (starts/ends with, normalization).
+- [x] Add a Generate using choice between Rules and Current distribution at the top of the Constraints dropdown. Current distribution is mutually exclusive with the syllable range, Starts/Ends with, and Normalize, which it disables or hides.
 - [x] Build a first-order Markov model of configured symbols from saved words, with start and end states and Defined/Candidates/Undefined populations (Undefined off by default). Preferences are remembered per browser.
 - [x] Generate symbol by symbol from observed transitions only, rejecting saved/generated spellings and words that break the current rules; rule analysis supplies syllable breaks and IPA.
 - [x] Show P(next | previous) on the analytics page as a shaded table, with Start/End states, per-row totals and per-cell counts.
